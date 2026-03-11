@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Dark Mode Experience</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-color: #f0f0f0;
+            --accent-color: #6366f1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* The 3D model container */
+        .spline-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            /* Added radial gradient overlay to subtly blend margins if the Spline background differs slightly */
+            mask-image: radial-gradient(ellipse at center, black 60%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse at center, black 60%, transparent 100%);
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Overlay Content */
+        .content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            pointer-events: none; /* Let clicks pass through to the 3D model */
+            background: rgba(10, 10, 12, 0.45);
+            padding: 50px;
+            border-radius: 24px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+            transform: translateY(20px);
+            animation: float 6s ease-in-out infinite, fade-in 1.5s ease-out forwards;
+            opacity: 0;
+            max-width: 600px;
+            margin: 0 20px;
+        }
+
+        h1 {
+            font-size: 4.5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #ffffff 0%, #8a8a93 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        p {
+            font-size: 1.15rem;
+            color: #a1a1aa;
+            margin-bottom: 40px;
+            font-weight: 400;
+            line-height: 1.6;
+            margin-inline: auto;
+        }
+
+        .cta-button {
+            pointer-events: auto; /* Enable clicks on button */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px 42px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent-color) 0%, #8b5cf6 100%);
+            border-radius: 50px;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 10px 20px -10px var(--accent-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-button::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 20px 35px -10px var(--accent-color);
+        }
+
+        .cta-button:hover::after {
+            opacity: 1;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes fade-in {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Glassmorphism navigation */
+        nav {
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            gap: 40px;
+            padding: 16px 48px;
+            background: rgba(15, 15, 15, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 100px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: slide-down 1s ease-out forwards;
+        }
+
+        @keyframes slide-down {
+            from { opacity: 0; transform: translate(-50%, -20px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        nav a {
+            color: #8c8c93;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background: var(--accent-color);
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        nav a:hover, nav a.active {
+            color: #fff;
+        }
+
+        nav a:hover::after, nav a.active::after {
+            width: 100%;
+        }
+
+        /* Loading Screen (Optional detail to hide spline loading time) */
+        .loader {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 { font-size: 3rem; }
+            .content { padding: 40px 20px; width: 90%; }
+            nav { padding: 12px 24px; gap: 20px; width: 90%; justify-content: space-between; }
+            nav a { font-size: 0.85rem; }
+        }
+    </style>
+    <!-- Modern Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav>
+        <a href="#" class="active">Home</a>
+        <a href="#">Showcase</a>
+        <a href="#">Features</a>
+        <a href="#">Contact</a>
+    </nav>
+
+    <!-- Spline 3D Model Embed -->
+    <div class="spline-container">
+        <!-- The user provided Spline URL -->
+        <iframe src="https://my.spline.design/untitled-XlRFoCqcDYHgzKl2GXZwJm9u/" frameborder="0" width="100%" height="100%" id="spline-iframe"></iframe>
+    </div>
+
+    <!-- UI Overlay Content -->
+    <!-- <main class="content" id="glass-card">
+        <h1>Welcome to the Future</h1>
+        <p>Experience an interactive 3D environment seamlessly embedded on the web. This dark mode design focuses on immersion and modern aesthetics.</p>
+        <a href="#" class="cta-button">Experience Now</a>
+    </main> -->
+
+    <script>
+        // Remove loader when iframe is supposedly loaded
+        const loader = document.getElementById('loader');
+        const iframe = document.getElementById('spline-iframe');
+        
+        // Hide loader after a short delay since Spline takes a moment to initialize
+        // iframe.onload doesn't perfectly correspond to 3D model render unfortunatly.
+        iframe.onload = () => {
+            setTimeout(() => {
+                loader.style.opacity = '0';
+                setTimeout(() => loader.remove(), 800);
+            }, 1000); // 1s buffer for 3D load
+        };
+
+        // Fallback hide loader
+        setTimeout(() => {
+            if(document.body.contains(loader)) {
+                loader.style.opacity = '0';
+                setTimeout(() => loader.remove(), 800);
+            }
+        }, 5000);
+
+        // Optional: Interactive parallax effect on the glass card
+        const card = document.getElementById('glass-card');
+        let bounds;
+
+        function rotateToMouse(e) {
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            bounds = card.getBoundingClientRect();
+            
+            const leftX = mouseX - bounds.x;
+            const topY = mouseY - bounds.y;
+            const center = {
+                x: leftX - bounds.width / 2,
+                y: topY - bounds.height / 2
+            }
+            
+            // Only apply a subtle parallax translation to the card when moving mouse on screen
+            // Since pointer-events are none on the card, we track window mouse
+            const x = (mouseX / window.innerWidth - 0.5) * 30;
+            const y = (mouseY / window.innerHeight - 0.5) * 30;
+            
+            card.style.transform = `translate(${-x}px, ${-y}px) scale(1.02)`;
+        }
+
+        document.addEventListener('mousemove', rotateToMouse);
+
+        document.addEventListener('mouseleave', () => {
+            card.style.transform = 'translate(0px, 0px) scale(1)';
+            card.style.transition = 'transform 0.5s ease-out';
+        });
+
+        document.addEventListener('mouseenter', () => {
+            card.style.transition = 'none';
+        });
+    </script>
+</body>
+</html>

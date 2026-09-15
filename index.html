@@ -104,6 +104,7 @@
             box-shadow: 0 10px 20px -10px var(--accent-color);
             position: relative;
             overflow: hidden;
+            cursor: pointer;
         }
 
         .cta-button::after {
@@ -166,6 +167,7 @@
             font-size: 0.95rem;
             transition: all 0.3s ease;
             position: relative;
+            cursor: pointer;
         }
 
         nav a::after {
@@ -215,6 +217,75 @@
             to { transform: rotate(360deg); }
         }
 
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: rgba(18, 18, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-card h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #ffffff 0%, #8a8a93 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-card p {
+            font-size: 1rem;
+            color: #a1a1aa;
+            margin-bottom: 25px;
+        }
+
+        .close-btn {
+            padding: 12px 28px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            background: var(--accent-color);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: #4f46e5;
+            transform: translateY(-2px);
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             h1 { font-size: 3rem; }
@@ -248,52 +319,51 @@
     </div>
 
     <!-- UI Overlay Content -->
-    <!-- <main class="content" id="glass-card">
+    <main class="content" id="glass-card">
         <h1>Welcome to the Future</h1>
         <p>Experience an interactive 3D environment seamlessly embedded on the web. This dark mode design focuses on immersion and modern aesthetics.</p>
         <a href="#" class="cta-button">Experience Now</a>
-    </main> -->
+    </main>
+
+    <!-- Modal Dialog -->
+    <div class="modal-overlay" id="modal-dialog">
+        <div class="modal-card">
+            <h2>Get Started</h2>
+            <p>Thank you for exploring our 3D dark mode experience! Connect with us to elevate your web applications.</p>
+            <button class="close-btn" id="close-modal">Close</button>
+        </div>
+    </div>
 
     <script>
-        // Remove loader when iframe is supposedly loaded
+        // Remove loader when iframe is loaded
         const loader = document.getElementById('loader');
         const iframe = document.getElementById('spline-iframe');
         
-        // Hide loader after a short delay since Spline takes a moment to initialize
-        // iframe.onload doesn't perfectly correspond to 3D model render unfortunatly.
         iframe.onload = () => {
             setTimeout(() => {
-                loader.style.opacity = '0';
-                setTimeout(() => loader.remove(), 800);
-            }, 1000); // 1s buffer for 3D load
+                if (loader && document.body.contains(loader)) {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.remove(), 800);
+                }
+            }, 1000);
         };
 
         // Fallback hide loader
         setTimeout(() => {
-            if(document.body.contains(loader)) {
+            if (loader && document.body.contains(loader)) {
                 loader.style.opacity = '0';
                 setTimeout(() => loader.remove(), 800);
             }
         }, 5000);
 
-        // Optional: Interactive parallax effect on the glass card
+        // Interactive parallax effect on the glass card
         const card = document.getElementById('glass-card');
-        let bounds;
 
         function rotateToMouse(e) {
+            if (!card) return;
             const mouseX = e.clientX;
             const mouseY = e.clientY;
-            bounds = card.getBoundingClientRect();
             
-            const leftX = mouseX - bounds.x;
-            const topY = mouseY - bounds.y;
-            const center = {
-                x: leftX - bounds.width / 2,
-                y: topY - bounds.height / 2
-            }
-            
-            // Only apply a subtle parallax translation to the card when moving mouse on screen
-            // Since pointer-events are none on the card, we track window mouse
             const x = (mouseX / window.innerWidth - 0.5) * 30;
             const y = (mouseY / window.innerHeight - 0.5) * 30;
             
@@ -303,12 +373,75 @@
         document.addEventListener('mousemove', rotateToMouse);
 
         document.addEventListener('mouseleave', () => {
+            if (!card) return;
             card.style.transform = 'translate(0px, 0px) scale(1)';
             card.style.transition = 'transform 0.5s ease-out';
         });
 
         document.addEventListener('mouseenter', () => {
+            if (!card) return;
             card.style.transition = 'none';
+        });
+
+        // Interactive Tab Navigation & Modal Behavior
+        const pageData = {
+            Home: {
+                title: "Welcome to the Future",
+                desc: "Experience an interactive 3D environment seamlessly embedded on the web. This dark mode design focuses on immersion and modern aesthetics.",
+                cta: "Experience Now"
+            },
+            Showcase: {
+                title: "Cutting-Edge 3D Designs",
+                desc: "Explore our collection of interactive 3D visual experiences crafted with Spline, WebGL, and modern glassmorphism UI.",
+                cta: "View Showcase"
+            },
+            Features: {
+                title: "Next-Gen Web Capabilities",
+                desc: "Powered by lightweight 3D rendering, responsive glass layouts, custom parallax effects, and immersive dark aesthetics.",
+                cta: "Explore Features"
+            },
+            Contact: {
+                title: "Get In Touch With Us",
+                desc: "Ready to build your next interactive 3D web experience? Connect with our engineering team to turn your ideas into reality.",
+                cta: "Send Message"
+            }
+        };
+
+        const navLinks = document.querySelectorAll('nav a');
+        const cardTitle = document.querySelector('#glass-card h1');
+        const cardDesc = document.querySelector('#glass-card p');
+        const ctaBtn = document.querySelector('.cta-button');
+        const modal = document.getElementById('modal-dialog');
+        const closeModalBtn = document.getElementById('close-modal');
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                navLinks.forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+
+                const tabName = link.textContent.trim();
+                if (pageData[tabName]) {
+                    cardTitle.textContent = pageData[tabName].title;
+                    cardDesc.textContent = pageData[tabName].desc;
+                    ctaBtn.textContent = pageData[tabName].cta;
+                }
+            });
+        });
+
+        ctaBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            modal.classList.add('active');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('active');
+            }
         });
     </script>
 </body>
